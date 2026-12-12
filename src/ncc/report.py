@@ -13,11 +13,10 @@ import json
 
 def _busiest(index):
     counts = {}
-    for record in index["records"]:
-        if record["verdict"] != "replayed":
-            continue
-        name = record["issuer"]
-        counts[name] = counts.get(name, 0) + 1
+    for name, slots in index["slots"].items():
+        total = sum(aggregate[0] for aggregate in slots.values())
+        if total:
+            counts[name] = total
     return sorted(counts, key=lambda name: (-counts[name], name))[:3]
 
 
@@ -33,8 +32,9 @@ def build(state):
         "records": int(stats.get("accepted", 0)),
         "issuers": len(index["keys"]),
         "requests": int(stats.get("requests", 0)),
-        "served": int(stats.get("requests", 0)),
+        "served": int(stats.get("served", 0)),
         "store_hits": int(store["hits"]),
+        "store_misses": int(store["misses"]),
         "busiest_issuers": _busiest(index),
         "version": "1",
     }

@@ -15,6 +15,9 @@ from . import Tally, VERDICTS
 _GROUP = re.compile(r"^issuer-[0-9]{2}$")
 _ITEM = re.compile(r"^n:[0-9a-f]{6}$")
 
+TTL_MIN = 1
+TTL_MAX = 240
+
 
 def read(lines, tally=None):
     """Split raw lines into records; returns ``(records, refused)``."""
@@ -27,7 +30,7 @@ def read(lines, tally=None):
 
     for line in lines:
         tally.charge(1)
-        parts = line.strip().split("\t")[:4]
+        parts = line.strip().split("\t")
         if len(parts) != 4:
             refuse("bad_shape")
             continue
@@ -42,6 +45,9 @@ def read(lines, tally=None):
             refuse("bad_ttl_s")
             continue
         metric = int(metric_text)
+        if metric < TTL_MIN or metric > TTL_MAX:
+            refuse("bad_ttl_s")
+            continue
         if flag not in VERDICTS:
             refuse("bad_verdict")
             continue

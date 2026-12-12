@@ -2,12 +2,17 @@
 
 Keys are the triple a caller asks with.  A stored list never leaves the store by
 reference: take and hold both copy, so a caller that edits what it received
-cannot steer a later answer.  The oldest key leaves once the store is full.
+cannot steer a later answer.  The oldest key leaves once the store is full, so
+the stock never exceeds the capacity the batch was opened with.
 """
 
 from __future__ import annotations
 
 from collections import OrderedDict
+
+
+def _copy_rows(rows):
+    return [dict(row) for row in rows]
 
 
 class Memo:
@@ -23,16 +28,19 @@ class Memo:
         if key in self._items:
             self.hits += 1
             self._items.move_to_end(key)
-            return self._items[key]
+            return _copy_rows(self._items[key])
         self.misses += 1
         return None
 
     def hold(self, key, rows):
         if self.capacity <= 0:
             return
+        held = _copy_rows(rows)
         if key in self._items:
             self._items.move_to_end(key)
-        self._items[key] = rows
+        self._items[key] = held
+        while len(self._items) > self.capacity:
+            self._items.popitem(last=False)
 
     def stats(self):
         return {"hits": self.hits, "misses": self.misses, "size": len(self._items)}
